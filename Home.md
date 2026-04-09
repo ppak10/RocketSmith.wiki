@@ -1,6 +1,8 @@
 # RocketSmith
 
-RocketSmith is an end-to-end rocket design, simulation, CAD, and slicing toolchain exposed as an MCP extension for Claude Code, Gemini CLI, and Codex. It orchestrates **OpenRocket** (simulation), **build123d** (parametric CAD), and **PrusaSlicer** (FDM slicing) behind a single agent.
+RocketSmith is an end-to-end rocket design, simulation, CAD, and slicing toolchain exposed as an MCP extension. It orchestrates **OpenRocket** (simulation), **build123d** (parametric CAD), and **PrusaSlicer** (FDM slicing) behind a single agent, and closes the build loop by feeding real printed-part weights back into the simulation for post-build stability verification.
+
+Gemini CLI is the supported entry point today; Claude Code and Codex support is tracked as future work.
 
 ## Pipeline Overview
 
@@ -9,12 +11,13 @@ RocketSmith is an end-to-end rocket design, simulation, CAD, and slicing toolcha
  openrocket   openrocket  build123d  prusaslicer  openrocket   hardware
 ```
 
-Each stage hands off its outputs to the next. A design is not considered flight-ready until the final **calibration** stage has re-verified stability against the real printed part weights reported by the slicer.
+Each stage hands off its outputs to the next. A design is **not flight-ready** until the final **calibration** stage has re-verified stability against the real printed part weights reported by the slicer. Printed PLA/PETG parts routinely weigh 2–4× OpenRocket's material defaults, so calibration is a mandatory final step, not an optional polish.
 
 ## Documentation
 
-- [Skills](Skills.md) — behavioural guides loaded into the agent's context (stability, motor selection, CAD handoff, print preparation, mass calibration).
-- [Hooks](Hooks.md) — shell hooks that run on session start, prompt submit, and tool events.
+- [Installation](Installation.md) — Gemini CLI setup and dependency bootstrap
+- [Skills](Skills.md) — stability analysis, motor selection, CAD handoff, print preparation, mass calibration. Includes notes on the RAG hookpoints baked into the action skills.
+- [Hooks](Hooks.md) — shell hooks that run on session start, prompt submit, and tool events
 
 ## Domain Agents
 

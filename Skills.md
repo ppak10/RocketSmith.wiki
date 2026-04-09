@@ -86,6 +86,34 @@ Covers per-part print orientation, infill settings, material selection (PETG vs 
 
 Closes the simulation → CAD → slicer loop. Printed PLA/PETG parts routinely weigh 2–4× the OpenRocket material defaults (usually cardboard), so a design that simulated stable with defaults can become unstable once built. The skill walks through collecting measured weights per printed part, applying each as an `override_mass_kg` via `openrocket_component` update (dividing grams by 1000), re-running `openrocket_simulate`, and comparing baseline vs. calibrated stability. Documents the kg-vs-g gotcha, the OpenRocket persistence quirk around disabled overrides, and common fixes when calibration pushes stability out of range.
 
+## RAG Hookpoints
+
+Four of the action skills (`stability-analysis`, `motor-selection`, `cad-handoff`, `print-preparation`) include an optional step that queries a shared RAG reference collection before falling back to the static heuristic in the skill itself. The goal is to replace generic rule-of-thumb responses with real-world data when available, without breaking anything when the collection is empty.
+
+| Skill | Collection queried | When |
+|-------|-------------------|------|
+| `stability-analysis` | `stability_notes` | Step 1.5, before generic diagnosis |
+| `motor-selection` | `motor_reviews` | Step 5, before simulating candidates |
+| `cad-handoff` | `cad_examples` | Step 5.5, only for non-trivial parts (transitions, compound fins, unusual shapes) |
+| `print-preparation` | `print_gotchas` | Step 2.5, only for unusual parts (thin walls, overhangs, bridge-heavy geometry) |
+
+Each hookpoint uses the generic `rag_reference` MCP tool:
+
+```
+rag_reference(
+    action="search",
+    collection="<name>",
+    query=f"<situation-specific query>",
+    n_results=3,
+)
+```
+
+**Graceful-empty contract:** every hookpoint explicitly says "If the search returns no results, proceed to the heuristic. If the search errors (collection not indexed), proceed silently." Empty-collection behaviour is part of the skill spec — no collection has to exist for the skills to work.
+
+**Indexing is a separate concern.** Collections are populated via `rag_reference(action="index", hf_repo="...", collection="<name>")`, typically once per repository setup. Until a collection is indexed, every query hits the fallback heuristic in the skill itself. This is deliberate: the skills ship with safe defaults that always work, and get progressively smarter as collections come online.
+
+**Why only four skills?** `mass-calibration` is a numeric operation (grams → kilograms, re-simulate, compare). There's no heuristic for a reference collection to improve. The other four skills all involve design judgment — exactly the situations where real-world data beats a static rule of thumb.
+
 ## Skills vs Agents
 
 | | Skills | Agents |
