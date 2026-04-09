@@ -1,0 +1,91 @@
+# Skills
+
+Skills are behavioral guides injected into the agent's current context. Unlike agents (which spin up an isolated subprocess with their own turns), skills tell the agent how to approach a specific task inline — no separate context needed.
+
+## Structure
+
+Each skill lives in its own directory under `skills/` with a `SKILL.md` file:
+
+```
+skills/
+├── stability-analysis/SKILL.md
+├── motor-selection/SKILL.md
+├── cad-handoff/SKILL.md
+└── print-preparation/SKILL.md
+```
+
+## SKILL.md Format
+
+Skills follow the format established by [obra/superpowers](https://github.com/obra/superpowers):
+
+```markdown
+---
+name: skill-name
+description: One-line trigger description — shown in skill index
+---
+
+# Skill Title
+
+## Overview
+Brief summary and core principle.
+
+## When to Use
+Clear trigger conditions.
+
+## Steps
+Step-by-step process.
+
+## Red Flags
+What to stop and check when things go wrong.
+
+## Quick Reference
+Summary table or checklist.
+```
+
+The `description` frontmatter field is what appears in the skill index shown to the agent. Make it specific enough to trigger the right skill at the right time.
+
+## Loading into Context
+
+Skills are loaded via `@` includes in `GEMINI.md`:
+
+```markdown
+@./skills/stability-analysis/SKILL.md
+@./skills/motor-selection/SKILL.md
+@./skills/cad-handoff/SKILL.md
+@./skills/print-preparation/SKILL.md
+```
+
+Gemini CLI resolves each `@` path and injects the file content into the agent's context at session start. This means all four skills are always available without the agent needing to call a tool.
+
+## Available Skills
+
+### stability-analysis
+**Trigger:** `min_stability_cal` outside 1.0–1.5, or null after simulation.
+
+Guides the agent through diagnosing and fixing stability issues — reading CP/CG from `openrocket_inspect`, computing stability manually when null, and applying targeted fixes (fin resizing, mass repositioning) one change at a time.
+
+### motor-selection
+**Trigger:** User wants motor recommendations, or initial motor selection for a design.
+
+Covers estimating required impulse from target apogee, querying the motor database with the right filters, checking thrust-to-weight ratio off the launch rod, and simulating candidates before committing.
+
+### cad-handoff
+**Trigger:** Simulation confirmed stable (1.0–1.5 cal), ready to generate STEP files.
+
+Walks through extracting every dimension from `openrocket_inspect`, converting metres → millimetres, mapping to build123d parameters, and verifying each generated part with `build123d_render` and `build123d_extract`.
+
+### print-preparation
+**Trigger:** STEP files are ready, user wants to prepare parts for printing.
+
+Covers per-part print orientation, infill settings, material selection (PETG vs PLA), and calling `prusaslicer_slice`. Includes guidance on avoiding common mistakes like printing body tubes flat or using full infill on nose cones.
+
+## Skills vs Agents
+
+| | Skills | Agents |
+|---|--------|--------|
+| Context | Injected into current session | Isolated subprocess |
+| Turns | Inline — no separate turn budget | Own `max_turns` budget |
+| Best for | Focused decisions and workflows | Long multi-step pipelines |
+| Invocation | Always in context via GEMINI.md | Explicitly delegated to |
+
+The three domain agents (`openrocket`, `build123d`, `prusaslicer`) handle full pipeline phases. Skills handle specific decisions that come up within a session — stability diagnosis, motor selection, dimension translation, or slice settings.
