@@ -11,7 +11,8 @@ skills/
 ├── stability-analysis/SKILL.md
 ├── motor-selection/SKILL.md
 ├── cad-handoff/SKILL.md
-└── print-preparation/SKILL.md
+├── print-preparation/SKILL.md
+└── mass-calibration/SKILL.md
 ```
 
 ## SKILL.md Format
@@ -53,9 +54,10 @@ Skills are loaded via `@` includes in `GEMINI.md`:
 @./skills/motor-selection/SKILL.md
 @./skills/cad-handoff/SKILL.md
 @./skills/print-preparation/SKILL.md
+@./skills/mass-calibration/SKILL.md
 ```
 
-Gemini CLI resolves each `@` path and injects the file content into the agent's context at session start. This means all four skills are always available without the agent needing to call a tool.
+Gemini CLI resolves each `@` path and injects the file content into the agent's context at session start. This means all five skills are always available without the agent needing to call a tool.
 
 ## Available Skills
 
@@ -72,12 +74,17 @@ Covers estimating required impulse from target apogee, querying the motor databa
 ### cad-handoff
 **Trigger:** Simulation confirmed stable (1.0–1.5 cal), ready to generate STEP files.
 
-Walks through extracting every dimension from `openrocket_inspect`, converting metres → millimetres, mapping to build123d parameters, and verifying each generated part with `build123d_render` and `build123d_extract`.
+Walks through running `openrocket_cad_handoff` for mm-scaled component parameters, mapping to build123d variables, and verifying each generated part with `build123d_render` and `build123d_extract`. The `openrocket_cad_handoff` MCP tool handles the metre → millimetre conversion, identifies the motor mount, and emits a `handoff_notes` list with red-flag reminders (fin integration rule, coupler wall sizing).
 
 ### print-preparation
 **Trigger:** STEP files are ready, user wants to prepare parts for printing.
 
-Covers per-part print orientation, infill settings, material selection (PETG vs PLA), and calling `prusaslicer_slice`. Includes guidance on avoiding common mistakes like printing body tubes flat or using full infill on nose cones.
+Covers per-part print orientation, infill settings, material selection (PETG vs PLA), and calling `prusaslicer_slice`. Includes guidance on avoiding common mistakes like printing body tubes flat or using full infill on nose cones. After every part is sliced, hands off to `mass-calibration` to feed real filament weights back into the simulation.
+
+### mass-calibration
+**Trigger:** STEP files have been sliced, `filament_used_g` values are available, and the design needs to be re-verified before committing to a build.
+
+Closes the simulation → CAD → slicer loop. Printed PLA/PETG parts routinely weigh 2–4× the OpenRocket material defaults (usually cardboard), so a design that simulated stable with defaults can become unstable once built. The skill walks through collecting measured weights per printed part, applying each as an `override_mass_kg` via `openrocket_component` update (dividing grams by 1000), re-running `openrocket_simulate`, and comparing baseline vs. calibrated stability. Documents the kg-vs-g gotcha, the OpenRocket persistence quirk around disabled overrides, and common fixes when calibration pushes stability out of range.
 
 ## Skills vs Agents
 
