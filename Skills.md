@@ -10,7 +10,9 @@ Each skill lives in its own directory under `skills/` with a `SKILL.md` file:
 skills/
 ├── stability-analysis/SKILL.md
 ├── motor-selection/SKILL.md
-├── cad-handoff/SKILL.md
+├── design-for-additive-manufacturing/SKILL.md
+├── generate-structures/SKILL.md
+├── modify-structures/SKILL.md
 ├── print-preparation/SKILL.md
 └── mass-calibration/SKILL.md
 ```
@@ -52,12 +54,14 @@ Skills are loaded via `@` includes in `GEMINI.md`:
 ```markdown
 @./skills/stability-analysis/SKILL.md
 @./skills/motor-selection/SKILL.md
-@./skills/cad-handoff/SKILL.md
+@./skills/design-for-additive-manufacturing/SKILL.md
+@./skills/generate-structures/SKILL.md
+@./skills/modify-structures/SKILL.md
 @./skills/print-preparation/SKILL.md
 @./skills/mass-calibration/SKILL.md
 ```
 
-Gemini CLI resolves each `@` path and injects the file content into the agent's context at session start. This means all five skills are always available without the agent needing to call a tool.
+Gemini CLI resolves each `@` path and injects the file content into the agent's context at session start. This means all seven skills are always available without the agent needing to call a tool.
 
 ## Available Skills
 
@@ -71,10 +75,20 @@ Guides the agent through diagnosing and fixing stability issues — reading CP/C
 
 Covers estimating required impulse from target apogee, querying the motor database with the right filters, checking thrust-to-weight ratio off the launch rod, and simulating candidates before committing.
 
-### cad-handoff
-**Trigger:** Simulation confirmed stable (1.0–1.5 cal), ready to generate STEP files.
+### design-for-additive-manufacturing
+**Trigger:** CAD phase begins and the chosen manufacturing method is additive (FDM or SLA).
 
-Walks through running `openrocket_cad_handoff` for mm-scaled component parameters, mapping to build123d variables, and verifying each generated part with `build123d_render` and `build123d_extract`. The `openrocket_cad_handoff` MCP tool handles the metre → millimetre conversion, identifies the motor mount, and emits a `handoff_notes` list with red-flag reminders (fin integration rule, coupler wall sizing).
+Translates the OpenRocket logical component tree into a physical parts manifest (`parts_manifest.json`) tailored for 3D printing. Makes per-component fate decisions: which OR components become printed parts, which are fused into adjacent parts, which are purchased off-the-shelf, and which are skipped entirely. Applies AM-specific geometry patterns like local wall thickening (replacing separate centering rings), integrated fins (with root fillets clamped to `min(thickness/2 * 0.9, 3 mm)` to avoid OCC failures), and integral aft shoulders (replacing separate couplers). Red flags include missing TubeCouplers between body tube sections (produces flat-ended tubes that can't assemble), infeasible fillet radii, and wall thickness below 1.5 mm.
+
+### generate-structures
+**Trigger:** A `parts_manifest.json` exists and needs Pass 1 (base geometry) via cadsmith.
+
+The **Pass 1 CAD execution skill**. Reads the parts manifest, writes one parametric Python script per part, executes each via `cadsmith_script`, and composes `CAD/full_assembly.step`. Documents build123d API patterns (hollow tube, revolve, polar array, fused extrusion, assembly composition) and the canonical script structure with portable relative paths. Includes an **iterative build-check loop** — multi-feature parts are built one feature at a time, rendered and verified after each operation, so orientation bugs (wrong extrude direction, shoulder on wrong end, flipped fin sweep) are caught immediately instead of at the end. Covers all 6 OpenRocket nose cone shapes (conical, ogive, ellipsoid, parabolic, power, haack) with profile formulas, and documents the fin root fillet pattern (1 mm root inset, OCC seam edge exclusion, fillet radius clamping). Assembly composition flips the nose cone 180° about X before stacking since nose cones are built shoulder-down for printing. Render labels use part-local coordinates (not rocket fore/aft) to avoid misinterpretation.
+
+### modify-structures
+**Trigger:** `generate-structures` (Pass 1) has completed and at least one part has a non-empty `modifications` list in the manifest.
+
+The **Pass 2 CAD execution skill** — applies detail features (radial heat-set holes, through-hole clearance, pockets, vents, camera mounts) to the base STEP files produced by Pass 1. Reads each part's `modifications` list, imports the existing base STEP, applies operations in order, and overwrites the STEP in place. Does not regenerate base geometry — if a modification would require changing the shell, update the manifest's `features` block and re-run Pass 1. Skipped entirely when every part's `modifications` list is empty (the default for a freshly generated DFAM manifest, since retention defaults to `"none"`). Documents modification recipes for `radial_holes`, `radial_through_holes`, and reserves placeholders for future kinds (`rectangular_pocket`, `cylindrical_pocket`, `rail_button_mount`).
 
 ### print-preparation
 **Trigger:** STEP files are ready, user wants to prepare parts for printing.
@@ -88,31 +102,18 @@ Closes the simulation → CAD → slicer loop. Printed PLA/PETG parts routinely 
 
 ## RAG Hookpoints
 
-Four of the action skills (`stability-analysis`, `motor-selection`, `cad-handoff`, `print-preparation`) include an optional step that queries a shared RAG reference collection before falling back to the static heuristic in the skill itself. The goal is to replace generic rule-of-thumb responses with real-world data when available, without breaking anything when the collection is empty.
+Six skills include an optional `rag_reference(action="search", collection="<name>", ...)` query before falling back to their static heuristic. The goal is to enrich generic rules with real-world data when available.
 
-| Skill | Collection queried | When |
-|-------|-------------------|------|
-| `stability-analysis` | `stability_notes` | Step 1.5, before generic diagnosis |
-| `motor-selection` | `motor_reviews` | Step 5, before simulating candidates |
-| `cad-handoff` | `cad_examples` | Step 5.5, only for non-trivial parts (transitions, compound fins, unusual shapes) |
-| `print-preparation` | `print_gotchas` | Step 2.5, only for unusual parts (thin walls, overhangs, bridge-heavy geometry) |
+| Skill | Collection | When |
+|-------|-----------|------|
+| `stability-analysis` | `stability_notes` | Before generic diagnosis |
+| `motor-selection` | `motor_reviews` | Before simulating candidates |
+| `design-for-additive-manufacturing` | `cad_examples` | Before finalising the manifest on non-standard designs |
+| `generate-structures` | `cad_examples` | For feature types or build123d patterns not in the inline recipe table |
+| `modify-structures` | `cad_examples` | For modification kinds not in the recipe reference |
+| `print-preparation` | `print_gotchas` | For unusual parts (thin walls, overhangs, bridges) |
 
-Each hookpoint uses the generic `rag_reference` MCP tool:
-
-```
-rag_reference(
-    action="search",
-    collection="<name>",
-    query=f"<situation-specific query>",
-    n_results=3,
-)
-```
-
-**Graceful-empty contract:** every hookpoint explicitly says "If the search returns no results, proceed to the heuristic. If the search errors (collection not indexed), proceed silently." Empty-collection behaviour is part of the skill spec — no collection has to exist for the skills to work.
-
-**Indexing is a separate concern.** Collections are populated via `rag_reference(action="index", hf_repo="...", collection="<name>")`, typically once per repository setup. Until a collection is indexed, every query hits the fallback heuristic in the skill itself. This is deliberate: the skills ship with safe defaults that always work, and get progressively smarter as collections come online.
-
-**Why only four skills?** `mass-calibration` is a numeric operation (grams → kilograms, re-simulate, compare). There's no heuristic for a reference collection to improve. The other four skills all involve design judgment — exactly the situations where real-world data beats a static rule of thumb.
+**Graceful-empty contract:** every hookpoint proceeds silently if the collection is empty or not indexed. Collections are populated via `rag_reference(action="index", ...)` — until indexed, the skill's built-in heuristic is the fallback. `mass-calibration` has no hookpoint because it's a purely numeric operation.
 
 ## Skills vs Agents
 
@@ -123,4 +124,4 @@ rag_reference(
 | Best for | Focused decisions and workflows | Long multi-step pipelines |
 | Invocation | Always in context via GEMINI.md | Explicitly delegated to |
 
-The three domain agents (`openrocket`, `build123d`, `prusaslicer`) handle full pipeline phases. Skills handle specific decisions that come up within a session — stability diagnosis, motor selection, dimension translation, or slice settings.
+The three domain agents (`openrocket`, `cadsmith`, `prusaslicer`) handle full pipeline phases. Skills handle specific decisions that come up within a session — stability diagnosis, motor selection, dimension translation, or slice settings.
