@@ -26,10 +26,10 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 │           ├── report.md
 │           ├── report.pdf
 │           └── *.png              ← 6 flight plots
-├── parts_manifest.json
+├── component_tree.json
 ├── cadsmith/                     ← parametric Python scripts
 ├── CAD/                           ← .step files
-├── visualizations/                ← .png renders of each part
+├── previews/                      ← PNG, GIF, ASCII previews of each part
 └── gcode/                         ← .gcode files (after slicing)
 ```
 
@@ -38,6 +38,9 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 - [Installation](Installation.md) — Gemini CLI setup and dependency bootstrap
 - [Skills](Skills.md) — stability analysis, motor selection, CAD handoff, print preparation, mass calibration. Includes notes on the RAG hookpoints baked into the action skills.
 - [Hooks](Hooks.md) — shell hooks that run on session start, prompt submit, and tool events
+- [OpenRocket](OpenRocket.md) — MCP tools, component tree, stability, dimension models, agent annotations
+- [CADSmith](CADSmith.md) — MCP tools, Part model, script validation, preview pipeline, assembly
+- [Manufacturing](Manufacturing.md) — MCP tools, ComponentTree model, DFAM rules, annotation flow
 
 ## Domain Agents
 
@@ -55,17 +58,20 @@ The extension exposes MCP tools under three namespaces:
 **OpenRocket**
 - `openrocket_new` — create a new `.ork` design file
 - `openrocket_component` — CRUD rocket components; supports mass overrides (`override_mass_kg`) for post-print calibration
-- `openrocket_inspect` — dump the component tree plus an ASCII side profile
-- `openrocket_cad_handoff` — convert an `.ork` into mm-scaled CAD parameters with derived motor mount and body tube dimensions
+- `openrocket_generate_tree` — generate a hierarchical component tree with mm-scaled dimensions, static stability, agent annotations, and an ASCII side profile; writes `component_tree.json`
 - `openrocket_flight` — assign a motor, create a simulation
 - `openrocket_simulate` — run all simulations in a design file and return summaries
 - `openrocket_report` — run simulations and generate flight reports (Markdown + PDF with altitude, velocity, acceleration, stability, thrust/mass, and drag/Mach plots)
 - `openrocket_database` — query the motor and component preset databases
 
 **cadsmith**
-- `cadsmith_script` — execute a build123d Python script in an isolated `uv` env
-- `cadsmith_extract` — volume, bounding box, centre of mass from a STEP file
-- `cadsmith_render` — render a STEP file as PNG (`format="image"`) or ASCII art (`format="ascii"`)
+- `cadsmith_run_script` — execute a build123d Python script in an isolated `uv` env with pre/post validation
+- `cadsmith_extract_part` — extract volume, surface area, bounding box, centre of mass from a STEP/BREP file
+- `cadsmith_generate_preview` — generate PNG thumbnail, rotating GIF, and/or ASCII animation for a STEP file
+- `cadsmith_assembly` — generate or read `assembly.json` spatial layout for the 3D viewer
+
+**Manufacturing**
+- `manufacturing_annotate_tree` — apply DFAM rules to `component_tree.json`, annotating each component with fate, fusion directives, and AM-specific dimension adjustments
 
 **PrusaSlicer**
 - `prusaslicer_slice` — slice a STEP/STL into gcode and return print time, filament weight, and layer count

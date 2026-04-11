@@ -1,0 +1,118 @@
+# CADSmith
+
+The cadsmith module handles parametric CAD generation, geometry extraction, preview rendering, and assembly layout. All CAD scripts use [build123d](https://github.com/gumyr/build123d) and execute in an isolated `uv` environment.
+
+## MCP Tools
+
+| Tool | Description |
+|------|-------------|
+| `cadsmith_run_script` | Execute a build123d Python script in an isolated `uv` env with pre- and post-execution validation |
+| `cadsmith_extract_part` | Extract volume, surface area, bounding box, centre of mass, and optional mass from a STEP or BREP file |
+| `cadsmith_generate_preview` | Generate preview assets for a STEP file: PNG thumbnail, rotating GIF, and/or ASCII animation |
+| `cadsmith_assembly` | Generate or read `assembly.json` -- the spatial layout of parts for the 3D viewer |
+
+## Part Model
+
+The `Part` model (`cadsmith/models.py`) uses `pintdantic` for unit-aware geometry fields:
+
+```python
+class Part(QuantityModel):
+    name: str
+    stl_path: str | None
+    step_path: str | None
+    brep_path: str | None
+    bounding_box: UnitVector | None      # (x, y, z) extents in mm
+    color: str = "#cccccc"
+    cost: float | None
+    description: str | None
+    id: str | None
+    volume: QuantityField | None         # mm^3
+    surface_area: QuantityField | None   # mm^2
+    center_of_mass: UnitVector | None    # (x, y, z) in mm
+    mass: QuantityField | None           # g or kg
+```
+
+`AssemblyPart` extends `Part` with `position` and `rotation` fields (both `UnitVector`). An `Assembly` holds a list of `AssemblyPart` entries plus `total_length`.
+
+## UnitVector
+
+`UnitVector` is a shared 3D vector model with unit-aware components (default: mm):
+
+```python
+class UnitVector(QuantityModel):
+    x: QuantityField = (0.0, "mm")
+    y: QuantityField = (0.0, "mm")
+    z: QuantityField = (0.0, "mm")
+```
+
+Two class methods:
+
+- `UnitVector.from_vector(v, precision=3)` -- create from a build123d `Vector` or `BoundBox.size`, rounding to the given precision.
+- `UnitVector.deg(x=0, y=0, z=0)` -- create a vector in degrees (used for rotation fields in assembly parts).
+
+## Script Validation
+
+`validate_script.py` performs AST-level checks before executing any build123d script:
+
+1. **Export checks** -- the script must call both `export_step()` and `export_stl()`. Missing either is a validation error.
+2. **Import allowlist** -- only `build123d`, `pathlib`, `math`, and `typing` are permitted. Any other import is rejected.
+
+After execution, `cadsmith_run_script` also performs post-run validation: it verifies that non-empty `.step` and `.stl` files were actually written to the output directory.
+
+```
+Pre-run:  AST parse -> check export calls -> check imports
+Execute:  uv run --isolated --with build123d <script.py>
+Post-run: verify .step and .stl files exist and are non-empty
+```
+
+## Preview Pipeline
+
+`cadsmith_generate_preview` produces up to three output types for a given STEP file:
+
+| Output | Format | Path |
+|--------|--------|------|
+| `thumbnail` | PNG | `previews/png/<part_name>.png` |
+| `gif` | GIF | `previews/gif/<part_name>.gif` |
+| `ascii` | TXT | `previews/txt/<part_name>.txt` |
+
+All three run in parallel via a `ThreadPoolExecutor`. The `outputs` parameter controls which types are generated; it defaults to all three.
+
+### Progress Tracking
+
+A `preview_progress.json` file in the `previews/` directory tracks the status of each output type in real time so the GUI can display a progress bar:
+
+```json
+{
+  "part_name": "nose_cone",
+  "outputs": {
+    "thumbnail": {"status": "done", "path": "previews/png/nose_cone.png"},
+    "gif": {"status": "in_progress", "path": null},
+    "ascii": {"status": "pending", "path": null}
+  }
+}
+```
+
+Status values: `pending`, `in_progress`, `done`, `failed`.
+
+The `PreviewProgress` class manages this file, flushing to disk on every `update()` call.
+
+## Assembly Generation
+
+`cadsmith_assembly` supports two actions:
+
+### `generate`
+
+Reads the parts manifest and STEP files to compute a spatial layout:
+
+1. Determines part order from `assemblies[0].parts_fore_to_aft` in the manifest.
+2. Extracts bounding boxes from each STEP file via `extract_part()`.
+3. Stacks parts along the Z axis, accumulating `cursor_z` by each part's height.
+4. Flips the nose cone 180 degrees about X (nose cones are built shoulder-down for printing).
+5. Appends purchased items and non-structural skipped components (e.g. parachutes).
+6. Writes `assembly.json` to the project root.
+
+### `read`
+
+Loads and returns an existing `assembly.json`.
+
+The resulting `Assembly` model contains `schema_version`, `project_root`, `generated_at`, `parts` (list of `AssemblyPart`), and `total_length`.
