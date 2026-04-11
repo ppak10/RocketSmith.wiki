@@ -7,8 +7,8 @@ Gemini CLI and Claude Code are the supported entry points, integrated through th
 ## Pipeline Overview
 
 ```
- Design ──► Simulate ──► Report ──► CAD (interactive) ──► Slice ──► Calibrate ──► Report ──► Build
- openrocket   openrocket  openrocket  cadsmith             prusaslicer  openrocket  openrocket   hardware
+ Design ──► Simulate ──► Report ──► Mfg Planning ──► CAD (interactive) ──► Slice ──► Calibrate ──► Report ──► Build
+ openrocket   openrocket  openrocket  manufacturing    cadsmith             prusaslicer  openrocket  openrocket   hardware
 ```
 
 Each stage hands off its outputs to the next. **The CAD stage is interactive** — the agent pauses for user feedback after rendering complex features (fillets, revolves, polar arrays, fused geometry), all modifications (holes, pockets), and full assembly compositions. Simple features (plain cylinders, extrudes) are verified autonomously. This ensures the user can catch design-intent mismatches early rather than discovering them after all parts are generated.
@@ -47,9 +47,10 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 | Agent | Responsibility |
 |-------|---------------|
 | `openrocket` | Motor database, rocket design (.ork), flight simulation, stability analysis, mass overrides |
-| `cadsmith` | Parametric CAD scripts, STEP generation, render and geometry verification |
+| `manufacturing` | DFAM decisions — annotates the component tree with fate, fusion, and AM dimension adjustments |
+| `cadsmith` | Parametric CAD scripts, STEP generation, preview and geometry verification |
 | `prusaslicer` | STEP → gcode slicing, print time and filament weight extraction |
-| `rocketsmith` | Orchestrator that sequences the three domain agents into a full pipeline |
+| `rocketsmith` | Orchestrator that sequences the four domain agents into a full pipeline |
 
 ## MCP Tools (high level)
 
