@@ -32,7 +32,21 @@ class Part(QuantityModel):
     mass: QuantityField | None           # g or kg
 ```
 
-`AssemblyPart` extends `Part` with `position` and `rotation` fields (both `UnitVector`). An `Assembly` holds a list of `AssemblyPart` entries plus `total_length`.
+`Part` also has an optional `display_name` field for human-readable names (e.g. "Nose Cone").
+
+`AssemblyPart` references a part JSON file instead of duplicating part data:
+
+```python
+class AssemblyPart(QuantityModel):
+    part_file: str          # e.g. "parts/nose_cone.json"
+    position: UnitVector
+    rotation: UnitVector
+    color: str = "#cccccc"
+    invert_z: bool = False  # flip 180° around X (e.g. nose cones)
+    joint_offset: QuantityField | None  # shoulder overlap in mm
+```
+
+An `Assembly` holds a list of `AssemblyPart` references plus `total_length`. The assembly generator computes positions accounting for shoulder overlaps (`joint_offset`) so parts interlock correctly.
 
 ## UnitVector
 
@@ -71,21 +85,21 @@ Post-run: verify .step and .stl files exist and are non-empty
 
 | Output | Format | Path |
 |--------|--------|------|
-| `thumbnail` | PNG | `previews/png/<part_name>.png` |
-| `gif` | GIF | `previews/gif/<part_name>.gif` |
-| `ascii` | TXT | `previews/txt/<part_name>.txt` |
+| `thumbnail` | PNG | `png/<part_name>.png` |
+| `gif` | GIF | `gif/<part_name>.gif` |
+| `ascii` | TXT | `txt/<part_name>.txt` |
 
 All three run in parallel via a `ThreadPoolExecutor`. The `outputs` parameter controls which types are generated; it defaults to all three.
 
 ### Progress Tracking
 
-A `preview_progress.json` file in the `previews/` directory tracks the status of each output type in real time so the GUI can display a progress bar:
+A `progress/<part_name>.json` file tracks the status of each output type in real time so the GUI can display a progress bar:
 
 ```json
 {
   "part_name": "nose_cone",
   "outputs": {
-    "thumbnail": {"status": "done", "path": "previews/png/nose_cone.png"},
+    "thumbnail": {"status": "done", "path": "png/nose_cone.png"},
     "gif": {"status": "in_progress", "path": null},
     "ascii": {"status": "pending", "path": null}
   }
@@ -96,20 +110,29 @@ Status values: `pending`, `in_progress`, `done`, `failed`.
 
 The `PreviewProgress` class manages this file, flushing to disk on every `update()` call.
 
+## Part Extraction
+
+`cadsmith_extract_part` extracts geometric properties from a STEP file and optionally writes a part JSON:
+
+- **Input**: STEP file path, optional material density, optional display name, optional project dir
+- **Output**: `Part` object with volume, surface area, bounding box, center of mass, and mass
+- When `project_dir` is provided, writes `parts/<name>.json` to disk
+
+The part JSON serves as the single source of truth for part metadata, referenced by `assembly.json` and displayed in the GUI's part detail pages.
+
 ## Assembly Generation
 
 `cadsmith_assembly` supports two actions:
 
 ### `generate`
 
-Reads the parts manifest and STEP files to compute a spatial layout:
+Reads the component tree and STEP files to compute a spatial layout:
 
-1. Determines part order from `assemblies[0].parts_fore_to_aft` in the manifest.
-2. Extracts bounding boxes from each STEP file via `extract_part()`.
-3. Stacks parts along the Z axis, accumulating `cursor_z` by each part's height.
-4. Flips the nose cone 180 degrees about X (nose cones are built shoulder-down for printing).
-5. Appends purchased items and non-structural skipped components (e.g. parachutes).
-6. Writes `assembly.json` to the project root.
+1. Extracts bounding boxes from each STEP file via `extract_part()` and writes part JSONs to `parts/`.
+2. Stacks parts along the Z axis, accounting for shoulder overlaps (`joint_offset`) so parts interlock correctly.
+3. Sets `invert_z=true` on nose cones (built shoulder-down for printing, displayed tip-forward).
+4. Each `AssemblyPart` references a `part_file` (e.g. `parts/nose_cone.json`) instead of duplicating geometry data.
+5. Writes `assembly.json` to the project root.
 
 ### `read`
 

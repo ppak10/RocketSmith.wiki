@@ -22,15 +22,25 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 ├── openrocket/                    ← OpenRocket design + flight reports
 │   ├── <rocket_name>.ork
 │   └── reports/
-│       └── <timestamp>_<sim>/     ← chronologically ordered
+│       └── <timestamp>_<sim>/
 │           ├── report.md
 │           ├── report.pdf
 │           └── *.png              ← 6 flight plots
-├── component_tree.json
-├── cadsmith/                     ← parametric Python scripts
-├── CAD/                           ← .step files
-├── previews/                      ← PNG, GIF, ASCII previews of each part
-└── gcode/                         ← .gcode files (after slicing)
+├── component_tree.json            ← component hierarchy with DFAM annotations
+├── assembly.json                  ← spatial layout for the 3D viewer (references parts/*.json)
+├── cadsmith/                      ← build123d .py scripts
+├── step/                          ← .step files
+├── stl/                           ← .stl files
+├── gcode/                         ← .gcode files (after slicing)
+├── parts/                         ← per-part JSON metadata (from extract_part)
+│   ├── nose_cone.json
+│   └── body_tube.json
+├── png/                           ← 3-panel PNG thumbnails
+├── gif/                           ← rotating GIF animations
+├── txt/                           ← ASCII animation frames
+├── progress/                      ← per-part generation progress
+└── logs/
+    └── session.jsonl              ← agentic session log
 ```
 
 ## Documentation
