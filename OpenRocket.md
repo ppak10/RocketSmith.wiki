@@ -8,7 +8,7 @@ The OpenRocket module bridges the Java-based OpenRocket simulator with the Rocke
 |------|-------------|
 | `openrocket_new` | Create a new `.ork` design file with a named rocket |
 | `openrocket_component` | CRUD operations on rocket components; supports `override_mass_kg` for post-print calibration |
-| `openrocket_generate_tree` | Generate a hierarchical component tree from an `.ork` file with mm-scaled dimensions, static stability, agent annotations, and ASCII side profile; writes `component_tree.json` |
+| `openrocket_generate_tree` | Generate a hierarchical component tree from an `.ork` file with mm-scaled dimensions, static stability, agent annotations, and ASCII side profile; writes `gui/component_tree.json` |
 | `openrocket_flight` | Assign a motor and create a simulation configuration |
 | `openrocket_database` | Query the motor and component preset databases with filters |
 
@@ -21,7 +21,7 @@ The OpenRocket module bridges the Java-based OpenRocket simulator with the Rocke
 3. Parses each component's comment field for `== agents ==` annotations (see below).
 4. Computes static stability via the Barrowman method.
 5. Renders an ASCII side profile of the rocket.
-6. Writes `component_tree.json` to the project directory.
+6. Writes `gui/component_tree.json` to the project directory.
 
 The output `ComponentTree` contains:
 

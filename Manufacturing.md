@@ -5,9 +5,9 @@ The manufacturing module sits between the OpenRocket design phase and cadsmith C
 ## Pipeline Position
 
 ```
-openrocket_generate_tree → component_tree.json (raw)
+openrocket_generate_tree → gui/component_tree.json (raw)
         ↓
-manufacturing_annotate_tree → component_tree.json (annotated)
+manufacturing_annotate_tree → gui/component_tree.json (annotated)
         ↓                          ↑
         ↓                   feedback loop via
         ↓                   openrocket_component
@@ -119,7 +119,7 @@ The `annotate_dfam()` function in `manufacturing/dfam.py` walks the component tr
 openrocket_generate_tree
         |
         v
-  component_tree.json (unannotated)
+  gui/component_tree.json (unannotated)
         |
         v
 manufacturing_annotate_tree(project_dir, fusion_overrides)
@@ -131,7 +131,7 @@ manufacturing_annotate_tree(project_dir, fusion_overrides)
     - populates component.agent with AgentAnnotation
         |
         v
-  component_tree.json (annotated, written back in place)
+  gui/component_tree.json (annotated, written back in place)
 ```
 
 ## Fusion Overrides

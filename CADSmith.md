@@ -38,7 +38,7 @@ class Part(QuantityModel):
 
 ```python
 class AssemblyPart(QuantityModel):
-    part_file: str          # e.g. "parts/nose_cone.json"
+    part_file: str          # e.g. "gui/parts/nose_cone.json"
     position: UnitVector
     rotation: UnitVector
     color: str = "#cccccc"
@@ -68,15 +68,15 @@ Two class methods:
 
 `validate_script.py` performs AST-level checks before executing any build123d script:
 
-1. **Export checks** -- the script must call both `export_step()` and `export_stl()`. Missing either is a validation error.
+1. **Export checks** -- the script must call `export_step()`. STL files are generated separately by the preview tool.
 2. **Import allowlist** -- only `build123d`, `pathlib`, `math`, and `typing` are permitted. Any other import is rejected.
 
-After execution, `cadsmith_run_script` also performs post-run validation: it verifies that non-empty `.step` and `.stl` files were actually written to the output directory.
+After execution, `cadsmith_run_script` also performs post-run validation: it verifies that non-empty `.step` files were actually written to the output directory.
 
 ```
 Pre-run:  AST parse -> check export calls -> check imports
 Execute:  uv run --isolated --with build123d <script.py>
-Post-run: verify .step and .stl files exist and are non-empty
+Post-run: verify .step files exist and are non-empty
 ```
 
 ## Preview Pipeline
@@ -85,21 +85,21 @@ Post-run: verify .step and .stl files exist and are non-empty
 
 | Output | Format | Path |
 |--------|--------|------|
-| `thumbnail` | PNG | `png/<part_name>.png` |
-| `gif` | GIF | `gif/<part_name>.gif` |
-| `ascii` | TXT | `txt/<part_name>.txt` |
+| `thumbnail` | PNG | `gui/assets/png/<part_name>.png` |
+| `gif` | GIF | `gui/assets/gif/<part_name>.gif` |
+| `ascii` | TXT | `gui/assets/txt/<part_name>.txt` |
 
 All three run in parallel via a `ThreadPoolExecutor`. The `outputs` parameter controls which types are generated; it defaults to all three.
 
 ### Progress Tracking
 
-A `progress/<part_name>.json` file tracks the status of each output type in real time so the GUI can display a progress bar:
+A `gui/progress/<part_name>.json` file tracks the status of each output type in real time so the GUI can display a progress bar:
 
 ```json
 {
   "part_name": "nose_cone",
   "outputs": {
-    "thumbnail": {"status": "done", "path": "png/nose_cone.png"},
+    "thumbnail": {"status": "done", "path": "gui/assets/png/nose_cone.png"},
     "gif": {"status": "in_progress", "path": null},
     "ascii": {"status": "pending", "path": null}
   }
@@ -116,7 +116,7 @@ The `PreviewProgress` class manages this file, flushing to disk on every `update
 
 - **Input**: STEP file path, optional material density, optional display name, optional project dir
 - **Output**: `Part` object with volume, surface area, bounding box, center of mass, and mass
-- When `project_dir` is provided, writes `parts/<name>.json` to disk
+- When `project_dir` is provided, writes `gui/parts/<name>.json` to disk
 
 The part JSON serves as the single source of truth for part metadata, referenced by `assembly.json` and displayed in the GUI's part detail pages.
 
@@ -128,14 +128,14 @@ The part JSON serves as the single source of truth for part metadata, referenced
 
 Reads the component tree and STEP files to compute a spatial layout:
 
-1. Extracts bounding boxes from each STEP file via `extract_part()` and writes part JSONs to `parts/`.
+1. Extracts bounding boxes from each STEP file via `extract_part()` and writes part JSONs to `gui/parts/`.
 2. Stacks parts along the Z axis, accounting for shoulder overlaps (`joint_offset`) so parts interlock correctly.
 3. Sets `invert_z=true` on nose cones (built shoulder-down for printing, displayed tip-forward).
-4. Each `AssemblyPart` references a `part_file` (e.g. `parts/nose_cone.json`) instead of duplicating geometry data.
-5. Writes `assembly.json` to the project root.
+4. Each `AssemblyPart` references a `part_file` (e.g. `gui/parts/nose_cone.json`) instead of duplicating geometry data.
+5. Writes `gui/assembly.json`.
 
 ### `read`
 
-Loads and returns an existing `assembly.json`.
+Loads and returns an existing `gui/assembly.json`.
 
 The resulting `Assembly` model contains `schema_version`, `project_root`, `generated_at`, `parts` (list of `AssemblyPart`), and `total_length`.
