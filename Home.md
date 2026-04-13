@@ -51,6 +51,7 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 - [OpenRocket](OpenRocket.md) — MCP tools, component tree, stability, dimension models, agent annotations
 - [CADSmith](CADSmith.md) — MCP tools, Part model, script validation, preview pipeline, assembly
 - [Manufacturing](Manufacturing.md) — MCP tools, ComponentTree model, DFAM rules, annotation flow
+- [GUI](GUI.md) — GUI server, Agent Feed dashboard, navigation, offline mode
 
 ## Domain Agents
 
@@ -60,7 +61,8 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 | `manufacturing` | DFAM decisions — annotates the component tree with fate, fusion, and AM dimension adjustments |
 | `cadsmith` | Parametric CAD scripts, STEP generation, preview and geometry verification |
 | `prusaslicer` | STEP → gcode slicing, print time and filament weight extraction |
-| `rocketsmith` | Orchestrator that sequences the four domain agents into a full pipeline |
+| `gui` | GUI server lifecycle, page navigation, ensuring data visibility in the dashboard |
+| `rocketsmith` | Orchestrator that sequences the five domain agents into a full pipeline |
 
 ## MCP Tools (high level)
 
@@ -78,11 +80,15 @@ The extension exposes MCP tools under three namespaces:
 **cadsmith**
 - `cadsmith_run_script` — execute a build123d Python script in an isolated `uv` env with pre/post validation
 - `cadsmith_extract_part` — extract volume, surface area, bounding box, centre of mass from a STEP/BREP file
-- `cadsmith_generate_preview` — generate PNG thumbnail, rotating GIF, and/or ASCII animation for a STEP file
+- `cadsmith_generate_preview` — generate STL mesh, PNG thumbnail, rotating GIF, and/or ASCII animation for a STEP file
 - `cadsmith_assembly` — generate or read `gui/assembly.json` spatial layout for the 3D viewer
 
 **Manufacturing**
 - `manufacturing_annotate_tree` — apply DFAM rules to `gui/component_tree.json`, annotating each component with fate, fusion directives, and AM-specific dimension adjustments
+
+**GUI**
+- `gui_server` — start/stop the GUI server (production or dev mode)
+- `gui_navigate` — navigate the GUI to a specific route path
 
 **PrusaSlicer**
 - `prusaslicer_slice` — slice a STEP/STL into gcode and return print time, filament weight, and layer count
