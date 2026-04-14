@@ -8,13 +8,13 @@ The OpenRocket module bridges the Java-based OpenRocket simulator with the Rocke
 |------|-------------|
 | `openrocket_new` | Create a new `.ork` design file with a named rocket |
 | `openrocket_component` | CRUD operations on rocket components; supports `override_mass_kg` for post-print calibration |
-| `openrocket_generate_tree` | Generate a hierarchical component tree from an `.ork` file with mm-scaled dimensions, static stability, agent annotations, and ASCII side profile; writes `gui/component_tree.json` |
+| `openrocket_component` (action="read") | Generate a hierarchical component tree from an `.ork` file with mm-scaled dimensions, static stability, agent annotations, and ASCII side profile; writes `gui/component_tree.json`. Call with no `component_name` for the full tree. |
 | `openrocket_flight` | Assign a motor and create a simulation configuration |
 | `openrocket_database` | Query the motor and component preset databases with filters |
 
 ## Component Tree Generation
 
-`openrocket_generate_tree` is the primary handoff between the OpenRocket agent and downstream agents (manufacturing, cadsmith). It:
+`openrocket_component` (action="read") is the primary handoff between the OpenRocket agent and downstream agents (manufacturing, cadsmith). It:
 
 1. Opens the `.ork` file via `orhelper` and the OpenRocket JAR.
 2. Walks the component hierarchy, converting all dimensions from metres to millimetres.
@@ -88,10 +88,10 @@ Two functions in `manufacturing.models` handle this:
 - `parse_comment(comment)` -- splits a comment string into `(human_notes, AgentAnnotation)`. Returns `(None, None)` for empty comments.
 - `serialize_comment(human_notes, annotation)` -- rebuilds the comment string from parts.
 
-This format ensures agent annotations survive `.ork` regeneration -- human notes above the delimiter are preserved, and the agent section is re-parsed on each `openrocket_generate_tree` call.
+This format ensures agent annotations survive `.ork` regeneration -- human notes above the delimiter are preserved, and the agent section is re-parsed on each `openrocket_component` (action="read") call.
 
 ## ASCII Art Rendering
 
-`openrocket_generate_tree` includes an ASCII side profile in its output. The rocket's external profile (nose cone, body tubes, fins, transitions) is rendered as a text-art diagram, giving a quick visual sanity check without needing a GUI.
+`openrocket_component` (action="read") includes an ASCII side profile in its output. The rocket's external profile (nose cone, body tubes, fins, transitions) is rendered as a text-art diagram, giving a quick visual sanity check without needing a GUI.
 
 The ASCII renderer lives in `openrocket/ascii/` and produces a proportional side view based on the component dimensions extracted from the `.ork` file.

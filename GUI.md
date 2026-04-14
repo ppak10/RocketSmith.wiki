@@ -65,13 +65,23 @@ The GUI uses a `HashRouter`. URLs look like `http://127.0.0.1:5173/#/parts/nose_
 
 | Route | Page | Description |
 |-------|------|-------------|
-| `/` | Agent Feed | Live dashboard with draggable cards. Shows part cards, component tree, build progress, and session log. |
+| `/` | Agent Feed | Live dashboard with draggable cards. Shows part cards, component tree, flight simulation, build progress, and session log. **Navigate here when switching to a new task.** |
 | `/flights` | Flight Viewer | Flight simulation charts rendered from `openrocket/flights/*.json` timeseries data. |
 | `/component-tree` | Component Tree | Rocket profile visualization, CG/CP/stability badges, and hierarchical component list with DFAM fate annotations. |
 | `/assembly` | Assembly Viewer | 3D spatial layout of assembled parts from `gui/assembly.json`. |
 | `/parts/<name>` | Part Detail | Tabbed view with 3D model viewer and build123d source code for a specific part. |
 
 **Part routes use `/parts/<name>`** — no `.json` extension, no `gui/` prefix. Routes are just keys for React Router — the frontend never fetches files directly. All data is read from the in-memory `window.__OFFLINE_DATA__` bundle, where the part is stored under the key `gui/parts/<name>.json`.
+
+### Navigation Pattern
+
+Navigate to a detail page (e.g. `/flights`) to **present finished results**. When the pipeline moves on to the next piece of work, navigate back to `/` so the user sees new cards appear in the Agent Feed. The feed auto-focuses on the most recently updated card.
+
+```
+gui_navigate(path="/flights")   # present flight results
+# ... cadsmith starts generating parts ...
+gui_navigate(path="/")          # return to feed for new activity
+```
 
 ## Agent Feed
 
@@ -82,7 +92,8 @@ The default page (`/`) is the Agent Feed — a grid-based dashboard where cards 
 | Card | Content | Default Size |
 |------|---------|-------------|
 | Part Card (one per part) | Tabbed: 3D model viewer + source code | 3 cols × 4 rows |
-| Component Tree | Rocket profile, CG/CP/stability, component list | 3 cols × 3 rows |
+| Component Tree | Rocket profile SVG (with hover highlighting), CG/CP/stability, component list | 3 cols × 3 rows |
+| Flight Simulation | Summary badges (apogee, Vmax, stability), tabbed charts (altitude, velocity, stability, thrust) with burnout/apogee markers | 3 cols × 3 rows |
 | Build Progress | Per-part preview generation status with progress bars | 2 cols × 1 row |
 | Session Log | Timestamped log of agent actions | 2 cols × 1 row |
 

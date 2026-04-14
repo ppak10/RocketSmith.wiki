@@ -71,7 +71,7 @@ The extension exposes MCP tools under three namespaces:
 **OpenRocket**
 - `openrocket_new` — create a new `.ork` design file
 - `openrocket_component` — CRUD rocket components; supports mass overrides (`override_mass_kg`) for post-print calibration
-- `openrocket_generate_tree` — generate a hierarchical component tree with mm-scaled dimensions, static stability, agent annotations, and an ASCII side profile; writes `gui/component_tree.json`
+- `openrocket_component` (action="read") — generate a hierarchical component tree with mm-scaled dimensions, static stability, agent annotations, and an ASCII side profile; writes `gui/component_tree.json`. Call with `rocket_file_path` and `project_dir` but no `component_name` for the full tree.
 - `openrocket_flight` — assign a motor, create a simulation
 - `openrocket_simulate` — run all simulations in a design file and return summaries
 - `openrocket_report` — run simulations and generate flight reports (Markdown + PDF with altitude, velocity, acceleration, stability, thrust/mass, and drag/Mach plots)

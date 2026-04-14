@@ -5,7 +5,7 @@ The manufacturing module sits between the OpenRocket design phase and cadsmith C
 ## Pipeline Position
 
 ```
-openrocket_generate_tree → gui/component_tree.json (raw)
+openrocket_component(action="read") → gui/component_tree.json (raw)
         ↓
 manufacturing_annotate_tree → gui/component_tree.json (annotated)
         ↓                          ↑
@@ -116,7 +116,7 @@ The `annotate_dfam()` function in `manufacturing/dfam.py` walks the component tr
 ## Annotation Flow
 
 ```
-openrocket_generate_tree
+openrocket_component(action="read")
         |
         v
   gui/component_tree.json (unannotated)
@@ -169,4 +169,4 @@ This format ensures annotations survive `.ork` regeneration:
 
 - `parse_comment()` splits the comment at the `== agents ==` delimiter, preserving human notes above and parsing key-value pairs below into an `AgentAnnotation`.
 - `serialize_comment()` rebuilds the full comment string from `(human_notes, AgentAnnotation)`.
-- On each `openrocket_generate_tree` call, annotations are re-parsed from the `.ork` comments, so manual edits to the `.ork` file are respected.
+- On each `openrocket_component` (action="read") call, annotations are re-parsed from the `.ork` comments, so manual edits to the `.ork` file are respected.

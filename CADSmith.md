@@ -69,7 +69,7 @@ Two class methods:
 `validate_script.py` performs AST-level checks before executing any build123d script:
 
 1. **Export checks** -- the script must call `export_step()`. STL files are generated separately by the preview tool.
-2. **Import allowlist** -- only `build123d`, `pathlib`, `math`, and `typing` are permitted. Any other import is rejected.
+2. **Import allowlist** -- only `build123d`, `bd_warehouse`, `pathlib`, `math`, and `typing` are permitted. Any other import is rejected.
 
 After execution, `cadsmith_run_script` also performs post-run validation: it verifies that non-empty `.step` files were actually written to the output directory.
 

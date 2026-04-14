@@ -68,7 +68,7 @@ Gemini CLI resolves each `@` path and injects the file content into the agent's 
 ### stability-analysis
 **Trigger:** `min_stability_cal` outside 1.0–1.5, or null after simulation.
 
-Guides the agent through diagnosing and fixing stability issues — reading CP/CG from `openrocket_generate_tree`, computing stability manually when null, and applying targeted fixes (fin resizing, mass repositioning) one change at a time.
+Guides the agent through diagnosing and fixing stability issues — reading CP/CG from `openrocket_component` (action="read"), computing stability manually when null, and applying targeted fixes (fin resizing, mass repositioning) one change at a time.
 
 ### motor-selection
 **Trigger:** User wants motor recommendations, or initial motor selection for a design.
