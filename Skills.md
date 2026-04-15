@@ -49,6 +49,8 @@ The `description` frontmatter field is what appears in the skill index shown to 
 
 ## Loading into Context
 
+### Gemini CLI
+
 Skills are loaded via `@` includes in `GEMINI.md`:
 
 ```markdown
@@ -62,6 +64,10 @@ Skills are loaded via `@` includes in `GEMINI.md`:
 ```
 
 Gemini CLI resolves each `@` path and injects the file content into the agent's context at session start. This means all seven skills are always available without the agent needing to call a tool.
+
+### Claude Code
+
+Claude Code loads skills declared in the plugin manifest (`.claude-plugin/plugin.json`). All seven skills are registered and available to the agent automatically when the plugin is installed.
 
 ## Available Skills
 
@@ -122,6 +128,6 @@ Six skills include an optional `rag_reference(action="search", collection="<name
 | Context | Injected into current session | Isolated subprocess |
 | Turns | Inline — no separate turn budget | Own `max_turns` budget |
 | Best for | Focused decisions and workflows | Long multi-step pipelines |
-| Invocation | Always in context via GEMINI.md | Explicitly delegated to |
+| Invocation | Always in context via plugin manifest | Explicitly delegated to |
 
 The three domain agents (`openrocket`, `cadsmith`, `prusaslicer`) handle full pipeline phases. Skills handle specific decisions that come up within a session — stability diagnosis, motor selection, dimension translation, or slice settings.

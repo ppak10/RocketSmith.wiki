@@ -22,22 +22,25 @@ Start a new session:
 
 The orchestrator will create an `.ork` file, build a minimal component tree, assign the motor, run the simulation, and report max altitude, max velocity, and stability margin.
 
-## Claude Code (MCP server)
+## Claude Code (plugin)
 
-Add the MCP server to your Claude Code configuration (project or global `settings.json`):
+Install via the Claude Code plugin marketplace:
 
-```json
-{
-  "mcpServers": {
-    "rocketsmith": {
-      "command": "uvx",
-      "args": ["--from", "rocketsmith", "rocketsmith-mcp"]
-    }
-  }
-}
+```bash
+claude plugin install ppak10/RocketSmith
 ```
 
-The agent definitions (`agents/*.md`) and skills (`skills/*/SKILL.md`) are loaded via Claude Code's `CLAUDE.md` include mechanism. The full tool surface, agents, and skills are available.
+This registers the MCP server, all domain agents, and skills automatically via the `.claude-plugin/plugin.json` manifest. No manual `settings.json` editing required.
+
+### First use
+
+Start a new session in your project directory:
+
+```
+Use rocketsmith to design and simulate a simple rocket for a D12 motor
+```
+
+The agent will call `rocketsmith_setup` automatically, which registers the project directory, starts the GUI server, and opens the dashboard in your browser.
 
 ## Other clients
 
@@ -86,7 +89,7 @@ RocketSmith tools need to know where to write output files (`gui/component_tree.
 rocketsmith_setup(action="check", project_dir="/path/to/my/rocket/project")
 ```
 
-This ensures all tool output lands in the correct project folder even when the MCP server process is started from a different working directory (e.g., from a VS Code extension or a global Claude Code config).
+This ensures all tool output lands in the correct project folder even when the MCP server process is started from a different working directory (e.g., from a VS Code extension or a global Claude Code config). It also starts the GUI server automatically and opens `index.html` in the browser — no separate `gui_server` call is needed.
 
 ## Troubleshooting
 

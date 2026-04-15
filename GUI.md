@@ -25,25 +25,25 @@ WebSocket server (live file-change events)
 
 | Tool | Description |
 |------|-------------|
-| `gui_server` | Start, stop, or dev-launch the GUI server. Supports production (`start`), development (`dev`), and stop (`stop`) modes. |
+| `gui_server` | Dev-launch or stop the GUI server. Production mode is started automatically by `rocketsmith_setup`. |
 | `gui_navigate` | Navigate the GUI to a specific route path via WebSocket command. |
 
 ### gui_server
+
+The production GUI server is started automatically when `rocketsmith_setup` is called with a `project_dir`. You do not need to call `gui_server(action="start")` — that action has been removed.
 
 **Actions:**
 
 | Action | What it does |
 |--------|-------------|
-| `start` | Copies built GUI files to the project, writes `data.js` snapshot, starts the Python backend, opens `index.html` via `file://` |
 | `dev` | Starts Vite HMR + Python WebSocket server. If a production server is already running, piggybacks on it (no duplicate WS server). |
 | `stop` | Kills all GUI server processes for the project (reads PID files). |
 
 **Parameters:**
-- `action` (required): `"start"`, `"dev"`, or `"stop"`
+- `action` (required): `"dev"` or `"stop"`
 - `project_dir`: Path to the project directory
 - `pid`: (stop only) Kill a specific PID instead of reading the PID file
 - `host`: Bind address (default `127.0.0.1`)
-- `port`: (start only) Port for the backend (default `24880`)
 
 **Dev mode ports:**
 - Vite: `5173`

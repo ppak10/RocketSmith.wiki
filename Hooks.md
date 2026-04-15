@@ -2,6 +2,8 @@
 
 Hooks are shell commands that Gemini CLI runs automatically in response to session lifecycle events. For rocketsmith, a `SessionStart` hook injects the dependency status into context so the agent knows whether Java, OpenRocket, and PrusaSlicer are installed before saying a word.
 
+> **Claude Code:** Claude Code does not use Gemini-style hooks. Dependency status is surfaced via `rocketsmith_setup`, which the agent calls at session start. The hooks described on this page are Gemini CLI only.
+
 ## Structure
 
 ```
