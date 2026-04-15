@@ -7,9 +7,10 @@ The cadsmith module handles parametric CAD generation, geometry extraction, prev
 | Tool | Description |
 |------|-------------|
 | `cadsmith_run_script` | Execute a build123d Python script in an isolated `uv` env with pre- and post-execution validation |
-| `cadsmith_extract_part` | Extract volume, surface area, bounding box, centre of mass, and optional mass from a STEP or BREP file |
-| `cadsmith_generate_preview` | Generate preview assets for a STEP file: PNG thumbnail, rotating GIF, and/or ASCII animation |
-| `cadsmith_assembly` | Generate or read `assembly.json` -- the spatial layout of parts for the 3D viewer |
+| `cadsmith_extract_part` | Extract volume, surface area, bounding box, centre of mass from a STEP or BREP file; writes `gui/parts/<name>.json` to the project directory. Optional `out_path` overrides the output location. |
+| `cadsmith_generate_preview` | Generate preview assets for a STEP file: PNG thumbnail, rotating GIF, and/or ASCII animation; writes to `gui/assets/` in the project directory. Optional `out_dir` overrides the output directory. |
+| `cadsmith_assembly` | Generate or read `assembly.json` -- the spatial layout of parts for the 3D viewer; writes to the project directory. Optional `out_path` overrides the output location. |
+| `cadsmith_bd_warehouse_info` | Instantiate a bd_warehouse parametric part and return dimensional attributes; exports STEP and Part JSON to the project directory. Optional `out_path` overrides the STEP output location. |
 
 ## Part Model
 
@@ -112,11 +113,11 @@ The `PreviewProgress` class manages this file, flushing to disk on every `update
 
 ## Part Extraction
 
-`cadsmith_extract_part` extracts geometric properties from a STEP file and optionally writes a part JSON:
+`cadsmith_extract_part` extracts geometric properties from a STEP file and writes a part JSON:
 
-- **Input**: STEP file path, optional material density, optional display name, optional project dir
+- **Input**: STEP file path, optional material density, optional display name, optional `out_path`
 - **Output**: `Part` object with volume, surface area, bounding box, center of mass, and mass
-- When `project_dir` is provided, writes `gui/parts/<name>.json` to disk
+- Always writes `gui/parts/<name>.json` to the project directory; `out_path` overrides the destination
 
 The part JSON serves as the single source of truth for part metadata, referenced by `assembly.json` and displayed in the GUI's part detail pages.
 

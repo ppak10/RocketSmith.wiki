@@ -22,7 +22,7 @@ The manufacturing agent may send dimension changes back to the OpenRocket agent 
 
 | Tool | Description |
 |------|-------------|
-| `manufacturing_annotate_tree` | Apply DFAM rules to an existing `component_tree.json`, annotating each component with manufacturing decisions; writes the annotated tree back in place |
+| `manufacturing_annotate_tree` | Apply DFAM rules to an existing `component_tree.json`, annotating each component with manufacturing decisions; writes the annotated tree back to the project directory. Optional `out_path` overrides the output location. |
 
 ## ComponentTree Model
 
@@ -122,7 +122,7 @@ openrocket_component(action="read")
   gui/component_tree.json (unannotated)
         |
         v
-manufacturing_annotate_tree(project_dir, fusion_overrides)
+manufacturing_annotate_tree(fusion_overrides)
         |
         v
   annotate_dfam(tree, fusion_overrides)

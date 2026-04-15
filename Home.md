@@ -69,22 +69,21 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 The extension exposes MCP tools under three namespaces:
 
 **OpenRocket**
-- `openrocket_new` — create a new `.ork` design file
-- `openrocket_component` — CRUD rocket components; supports mass overrides (`override_mass_kg`) for post-print calibration
-- `openrocket_component` (action="read") — generate a hierarchical component tree with mm-scaled dimensions, static stability, agent annotations, and an ASCII side profile; writes `gui/component_tree.json`. Call with `rocket_file_path` and `project_dir` but no `component_name` for the full tree.
-- `openrocket_flight` — assign a motor, create a simulation
-- `openrocket_simulate` — run all simulations in a design file and return summaries
-- `openrocket_report` — run simulations and generate flight reports (Markdown + PDF with altitude, velocity, acceleration, stability, thrust/mass, and drag/Mach plots)
+- `openrocket_new` — create a new `.ork` design file (`name`, optional `out_path`)
+- `openrocket_component` — CRUD rocket components; supports mass overrides (`override_mass_kg`) for post-print calibration; optional `out_path` for `component_tree.json`
+- `openrocket_component` (action="read") — generate a hierarchical component tree with mm-scaled dimensions, static stability, agent annotations, and an ASCII side profile; writes `gui/component_tree.json`. Call with `rocket_file_path` and no `component_name` for the full tree.
+- `openrocket_flight` — assign a motor, create a simulation; optional `out_dir` for flight JSON files
 - `openrocket_database` — query the motor and component preset databases
 
 **cadsmith**
-- `cadsmith_run_script` — execute a build123d Python script in an isolated `uv` env with pre/post validation
-- `cadsmith_extract_part` — extract volume, surface area, bounding box, centre of mass from a STEP/BREP file
-- `cadsmith_generate_preview` — generate STL mesh, PNG thumbnail, rotating GIF, and/or ASCII animation for a STEP file
-- `cadsmith_assembly` — generate or read `gui/assembly.json` spatial layout for the 3D viewer
+- `cadsmith_run_script` — execute a build123d Python script in an isolated `uv` env with pre/post validation (`script_path`, `out_dir`)
+- `cadsmith_extract_part` — extract volume, surface area, bounding box, centre of mass from a STEP/BREP file; optional `out_path` for part JSON
+- `cadsmith_generate_preview` — generate STL mesh, PNG thumbnail, rotating GIF, and/or ASCII animation for a STEP file; optional `out_dir`
+- `cadsmith_assembly` — generate or read `gui/assembly.json` spatial layout for the 3D viewer; optional `out_path`
+- `cadsmith_bd_warehouse_info` — instantiate a bd_warehouse parametric part and return dimensional attributes; optional `out_path` for STEP export
 
 **Manufacturing**
-- `manufacturing_annotate_tree` — apply DFAM rules to `gui/component_tree.json`, annotating each component with fate, fusion directives, and AM-specific dimension adjustments
+- `manufacturing_annotate_tree` — apply DFAM rules to `gui/component_tree.json`, annotating each component with fate, fusion directives, and AM-specific dimension adjustments; optional `out_path`
 
 **GUI**
 - `gui_server` — start/stop the GUI server (production or dev mode)

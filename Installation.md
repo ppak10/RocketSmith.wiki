@@ -80,6 +80,22 @@ Download the JAR from the [OpenRocket release archive](https://sourceforge.net/p
 
 Optional — only needed if you want the pipeline to take a design all the way through CAD and slicing. The simulation and CAD phases work without PrusaSlicer, but the mass-calibration loop cannot run without real printed-part weights, which means the design remains "simulation-verified only" and not "flight-ready".
 
+## Project Directory Resolution
+
+RocketSmith tools need to know where to write output files (`gui/component_tree.json`, `gui/parts/`, `cadsmith/step/`, etc.). The project directory is resolved in this order:
+
+1. **`ROCKETSMITH_PROJECT_DIR` env var** — if set and points to a valid directory, it takes priority. Gemini CLI sets this automatically via `${workspacePath}` substitution in `gemini-extension.json`.
+2. **PID-scoped file** — when you call `rocketsmith_setup(project_dir="<path>")`, the path is written to `~/.rocketsmith/project_<pid>`. Subsequent tool calls in the same MCP server process read it from there. The file is removed automatically when the server exits.
+3. **CWD fallback** — if neither of the above is available, the server's current working directory is used.
+
+**Always call `rocketsmith_setup` with `project_dir` at the start of a session.** The agents do this automatically by running `pwd` first and passing the result:
+
+```
+rocketsmith_setup(action="check", project_dir="/path/to/my/rocket/project")
+```
+
+This ensures all tool output lands in the correct project folder even when the MCP server process is started from a different working directory (e.g., from a VS Code extension or a global Claude Code config).
+
 ## Troubleshooting
 
 ### "OpenRocket JAR not found"
