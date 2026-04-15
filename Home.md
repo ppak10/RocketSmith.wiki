@@ -39,7 +39,7 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 │   ├── source/                    ← build123d .py scripts
 │   └── step/                      ← .step files
 └── prusaslicer/                   ← slicer configs and output
-    ├── config/                    ← .ini profiles
+    ├── configs/                   ← .ini profiles
     └── gcode/                     ← .gcode files (after slicing)
 ```
 
