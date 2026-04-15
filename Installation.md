@@ -1,6 +1,6 @@
 # Installation
 
-RocketSmith integrates with AI coding tools through their native **plugin/extension interfaces** for MCP. A `uv` package is also available for CLI usage and direct API access.
+RocketSmith integrates with AI coding tools through their native **plugin/extension interfaces** for MCP.
 
 ## Gemini CLI (extension)
 
@@ -38,14 +38,6 @@ Add the MCP server to your Claude Code configuration (project or global `setting
 ```
 
 The agent definitions (`agents/*.md`) and skills (`skills/*/SKILL.md`) are loaded via Claude Code's `CLAUDE.md` include mechanism. The full tool surface, agents, and skills are available.
-
-## CLI / API
-
-```bash
-uv tool install rocketsmith
-```
-
-This installs the `rocketsmith` CLI for direct command-line usage and makes the Python API available for scripting. Use this for automation, CI pipelines, or standalone workflows independent of any AI coding tool.
 
 ## Other clients
 

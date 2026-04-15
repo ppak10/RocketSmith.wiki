@@ -2,7 +2,7 @@
 
 RocketSmith is an end-to-end rocket design, simulation, CAD, and slicing toolchain exposed as an MCP extension. It orchestrates **OpenRocket** (simulation), **cadsmith** (parametric CAD), and **PrusaSlicer** (FDM slicing) behind a single agent, and closes the build loop by feeding real printed-part weights back into the simulation for post-build stability verification.
 
-Gemini CLI and Claude Code are the supported entry points, integrated through their native plugin/extension interfaces. A `uv` package is also available for CLI usage and direct API access.
+Gemini CLI and Claude Code are the supported entry points, integrated through their native plugin/extension interfaces.
 
 ## Pipeline Overview
 
@@ -49,7 +49,7 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 - [Skills](Skills.md) — stability analysis, motor selection, CAD handoff, print preparation, mass calibration. Includes notes on the RAG hookpoints baked into the action skills.
 - [Hooks](Hooks.md) — shell hooks that run on session start, prompt submit, and tool events
 - [OpenRocket](OpenRocket.md) — MCP tools, component tree, stability, dimension models, agent annotations
-- [CADSmith](CADSmith.md) — MCP tools, Part model, script validation, preview pipeline, assembly
+- [CADSmith](CADSmith.md) — MCP tools, Part model, script validation, asset pipeline, assembly
 - [Manufacturing](Manufacturing.md) — MCP tools, ComponentTree model, DFAM rules, annotation flow
 - [GUI](GUI.md) — GUI server, Agent Feed dashboard, navigation, offline mode
 
@@ -59,7 +59,7 @@ Each stage hands off its outputs to the next. **The CAD stage is interactive** �
 |-------|---------------|
 | `openrocket` | Motor database, rocket design (.ork), flight simulation, stability analysis, mass overrides |
 | `manufacturing` | DFAM decisions — annotates the component tree with fate, fusion, and AM dimension adjustments |
-| `cadsmith` | Parametric CAD scripts, STEP generation, preview and geometry verification |
+| `cadsmith` | Parametric CAD scripts, STEP generation, asset generation and geometry verification |
 | `prusaslicer` | STEP → gcode slicing, print time and filament weight extraction |
 | `gui` | GUI server lifecycle, page navigation, ensuring data visibility in the dashboard |
 | `rocketsmith` | Orchestrator that sequences the five domain agents into a full pipeline |
@@ -78,7 +78,7 @@ The extension exposes MCP tools under three namespaces:
 **cadsmith**
 - `cadsmith_run_script` — execute a build123d Python script in an isolated `uv` env with pre/post validation (`script_path`, `out_dir`)
 - `cadsmith_extract_part` — extract volume, surface area, bounding box, centre of mass from a STEP/BREP file; optional `out_path` for part JSON
-- `cadsmith_generate_preview` — generate STL mesh, PNG thumbnail, rotating GIF, and/or ASCII animation for a STEP file; optional `out_dir`
+- `cadsmith_generate_assets` — generate STL mesh, isometric PNG thumbnail, 360° rotating GIF, and/or 360-frame ASCII loading animation for a STEP file; optional `out_dir`
 - `cadsmith_assembly` — generate or read `gui/assembly.json` spatial layout for the 3D viewer; optional `out_path`
 - `cadsmith_bd_warehouse_info` — instantiate a bd_warehouse parametric part and return dimensional attributes; optional `out_path` for STEP export
 

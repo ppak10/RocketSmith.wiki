@@ -54,8 +54,8 @@ The actual hook logic. Named after the event it handles, with no file extension 
 
 What it does:
 1. Determines the extension root using `SCRIPT_DIR` (`dirname "$0"`) — more reliable than env var injection
-2. Runs `rocketsmith setup check` via `uv run --directory` to get dependency status
-3. Falls back to a plain warning message if the check command fails
+2. Checks for Java (`java` on PATH), the OpenRocket JAR (standard platform paths + `$OPENROCKET_JAR`), and PrusaSlicer (`prusa-slicer`/`PrusaSlicer` on PATH) directly via shell commands
+3. Builds a status summary and lists any missing dependencies
 4. JSON-escapes the output (backslashes, quotes, newlines)
 5. Outputs `{"additionalContext": "..."}` — the format Gemini CLI expects from hooks
 

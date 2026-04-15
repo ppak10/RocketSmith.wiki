@@ -1,6 +1,6 @@
 # CADSmith
 
-The cadsmith module handles parametric CAD generation, geometry extraction, preview rendering, and assembly layout. All CAD scripts use [build123d](https://github.com/gumyr/build123d) and execute in an isolated `uv` environment.
+The cadsmith module handles parametric CAD generation, geometry extraction, asset generation, and assembly layout. All CAD scripts use [build123d](https://github.com/gumyr/build123d) and execute in an isolated `uv` environment.
 
 ## MCP Tools
 
@@ -8,7 +8,7 @@ The cadsmith module handles parametric CAD generation, geometry extraction, prev
 |------|-------------|
 | `cadsmith_run_script` | Execute a build123d Python script in an isolated `uv` env with pre- and post-execution validation |
 | `cadsmith_extract_part` | Extract volume, surface area, bounding box, centre of mass from a STEP or BREP file; writes `gui/parts/<name>.json` to the project directory. Optional `out_path` overrides the output location. |
-| `cadsmith_generate_preview` | Generate preview assets for a STEP file: PNG thumbnail, rotating GIF, and/or ASCII animation; writes to `gui/assets/` in the project directory. Optional `out_dir` overrides the output directory. |
+| `cadsmith_generate_assets` | Generate visualization assets for a STEP file: isometric PNG thumbnail, 360° rotating isometric GIF, and/or 360-frame ASCII loading animation; writes to `gui/assets/` in the project directory. Optional `out_dir` overrides the output directory. |
 | `cadsmith_assembly` | Generate or read `assembly.json` -- the spatial layout of parts for the 3D viewer; writes to the project directory. Optional `out_path` overrides the output location. |
 | `cadsmith_bd_warehouse_info` | Instantiate a bd_warehouse parametric part and return dimensional attributes; exports STEP and Part JSON to the project directory. Optional `out_path` overrides the STEP output location. |
 
@@ -69,7 +69,7 @@ Two class methods:
 
 `validate_script.py` performs AST-level checks before executing any build123d script:
 
-1. **Export checks** -- the script must call `export_step()`. STL files are generated separately by the preview tool.
+1. **Export checks** -- the script must call `export_step()`. STL files are generated separately by `cadsmith_generate_assets`.
 2. **Import allowlist** -- only `build123d`, `bd_warehouse`, `pathlib`, `math`, and `typing` are permitted. Any other import is rejected.
 
 After execution, `cadsmith_run_script` also performs post-run validation: it verifies that non-empty `.step` files were actually written to the output directory.
@@ -80,17 +80,15 @@ Execute:  uv run --isolated --with build123d <script.py>
 Post-run: verify .step files exist and are non-empty
 ```
 
-## Preview Pipeline
+## Asset Pipeline
 
-`cadsmith_generate_preview` produces up to three output types for a given STEP file:
+`cadsmith_generate_assets` produces up to three output types for a given STEP file. All three read directly from the STEP and run in parallel with STL generation via a `ThreadPoolExecutor`. The `outputs` parameter controls which types are generated; it defaults to all three.
 
-| Output | Format | Path |
-|--------|--------|------|
-| `thumbnail` | PNG | `gui/assets/png/<part_name>.png` |
-| `gif` | GIF | `gui/assets/gif/<part_name>.gif` |
-| `ascii` | TXT | `gui/assets/txt/<part_name>.txt` |
-
-All three run in parallel via a `ThreadPoolExecutor`. The `outputs` parameter controls which types are generated; it defaults to all three.
+| Output | Format | Path | Description |
+|--------|--------|------|-------------|
+| `thumbnail` | PNG | `gui/assets/png/<part_name>.png` | Single isometric view |
+| `gif` | GIF | `gui/assets/gif/<part_name>.gif` | 360° rotating isometric animation (36 frames, 10°/frame) |
+| `ascii` | TXT | `gui/assets/txt/<part_name>.txt` | 360-frame text animation (1°/frame), used as a loading icon |
 
 ### Progress Tracking
 
