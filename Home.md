@@ -86,7 +86,7 @@ The extension exposes MCP tools under three namespaces:
 - `manufacturing_annotate_tree` — apply DFAM rules to `gui/component_tree.json`, annotating each component with fate, fusion directives, and AM-specific dimension adjustments; optional `out_path`
 
 **GUI**
-- `gui_server` — dev-launch or stop the GUI server (production mode is auto-started by `rocketsmith_setup`)
+- `gui_server` — start/stop the GUI server (production or dev mode); auto-started by `rocketsmith_setup`, call explicitly to recover
 - `gui_navigate` — navigate the GUI to a specific route path
 
 **PrusaSlicer**
